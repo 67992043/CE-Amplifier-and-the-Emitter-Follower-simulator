@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cascading the CE Amplifier and the Emitter Follower — Lab Simulator (Figure 4)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    /* Custom scrollbar for lab panels */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+    input[type="range"] { accent-color: #06b6d4; }
+    .dark .scope-bg { background: #070d17; }
+    .scope-bg { background: #0b1220; }
+    .badge-fixed {
+      background: rgba(100, 116, 139, 0.18);
+      border: 1px solid rgba(100, 116, 139, 0.35);
+      color: #94a3b8;
+    }
+    .badge-adj {
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid rgba(6, 182, 212, 0.4);
+      color: #22d3ee;
+    }
+    .badge-warn {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
+    }
+    .light .badge-fixed { color: #475569; }
+    .light .badge-adj { color: #0284c7; background: rgba(2, 132, 199, 0.1); border-color: rgba(2, 132, 199, 0.35); }
+    .light .badge-warn { color: #b45309; background: rgba(245, 158, 11, 0.15); }
+    .pulse-warn { animation: pulseWarn 1.8s ease-in-out infinite; }
+    @keyframes pulseWarn {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 text-white font-bold text-sm">
+          CE
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight tracking-tight">
+            Cascading the CE Amplifier and the Emitter Follower
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+            Interactive Lab Simulator &bull; Reconstructed from Figure 4 &bull; 2SC1815 Nonlinear BJT Model
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Stage Comparison Toggle -->
+        <div class="inline-flex rounded-xl p-0.5 bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+          <button id="btnModeWithEF" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-cyan-600 text-white shadow-sm transition">
+            With Emitter Follower
+          </button>
+          <button id="btnModeNoEF" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
+            Without EF (Compare)
+          </button>
+        </div>
+
+        <!-- Pause / Resume / Reset -->
+        <button id="btnPauseResume" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+          ⏸ Pause
+        </button>
+        <button id="btnResetDefaults" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition">
+          ↺ Reset Fig. 4
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="btnThemeToggle" class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition text-xs" title="Toggle Dark/Light Theme">
+          ☀️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Grid -->
+  <main class="max-w-[1600px] mx-auto p-3 sm:p-4 grid grid-cols-1 xl:grid-cols-12 gap-4">
+    
+    <!-- LEFT PANEL: Controls & Components (4 cols on xl) -->
+    <aside class="xl:col-span-4 space-y-4">
+      
+      <!-- Lab Procedure: Student ID & Source Control -->
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            1. Signal Source &amp; Student ID
+          </h2>
+          <span class="badge-adj text-[10px] font-semibold px-2 py-0.5 rounded-full">Lab Procedure</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Student ID Input -->
+          <div>
+            <label for="studentIdInput" class="block text-xs font-medium mb-1">
+              Last 2 Digits of Student ID
+            </label>
+            <input id="studentIdInput" type="number" min="0" max="99" placeholder="e.g. 42 (empty)"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+            <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+              Formula: V<sub>s</sub> = 0.90 + (ID / 100) V<sub>pp</sub>
+            </p>
+          </div>
+
+          <!-- Vs Display / Manual Override -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="vsManualInput" class="text-xs font-medium">V<sub>s</sub> (V<sub>pp</sub>)</label>
+              <label class="inline-flex items-center gap-1 text-[10px] text-slate-500 cursor-pointer">
+                <input id="vsOverrideChk" type="checkbox" class="rounded" />
+                Manual
+              </label>
+            </div>
+            <input id="vsManualInput" type="number" step="0.01" min="0.01" max="10" value="0.90" disabled
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 font-mono disabled:opacity-70 focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+            <p id="vsStatusNote" class="text-[10px] text-cyan-600 dark:text-cyan-400 mt-1">
+              Enter ID above (defaulting to 0.90 Vpp preview)
+            </p>
+          </div>
+        </div>
+
+        <!-- Frequency Control -->
+        <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-1">
+            <label for="freqSlider" class="text-xs font-medium">
+              Input Frequency (f)
+            </label>
+            <span class="badge-warn text-[10px] font-medium px-2 py-0.5 rounded-full">
+              Assumed Value
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="freqSlider" type="range" min="10" max="50000" step="10" value="1000" class="flex-1" />
+            <div class="flex items-center gap-1">
+              <input id="freqInput" type="number" min="10" max="200000" step="10" value="1000"
+                class="w-20 px-2 py-1 text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-right" />
+              <span class="text-xs text-slate-500">Hz</span>
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+            Not specified in lab instructions; initialized to 1,000 Hz (1 kHz) as an assumed default.
+          </p>
+        </div>
+      </section>
+
+      <!-- Load Resistor (RL) Quick Presets -->
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            2. External Load Resistor (R<sub>L</sub> after C<sub>o</sub>)
+          </h2>
+          <span class="badge-adj text-[10px] font-semibold px-2 py-0.5 rounded-full">Adjustable</span>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2 mb-3">
+          <button data-rl="10" class="rl-preset-btn px-2 py-2 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs font-bold hover:bg-rose-500/20 transition">
+            10 Ω<br /><span class="text-[9px] font-normal">Heavy</span>
+          </button>
+          <button data-rl="100" class="rl-preset-btn px-2 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold hover:border-cyan-500 transition">
+            100 Ω
+          </button>
+          <button data-rl="1000" class="rl-preset-btn px-2 py-2 rounded-xl border border-cyan-500 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 text-xs font-bold transition">
+            1 kΩ
+          </button>
+          <button data-rl="10000" class="rl-preset-btn px-2 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold hover:border-cyan-500 transition">
+            10 kΩ
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input id="rlSlider" type="range" min="10" max="20000" step="10" value="1000" class="flex-1" />
+          <div class="flex items-center gap-1">
+            <input id="rlInput" type="number" min="1" max="1000000" step="1" value="1000"
+              class="w-24 px-2 py-1 text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-right" />
+            <span class="text-xs text-slate-500">Ω</span>
+          </div>
+        </div>
+        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5">
+          Q2 emitter resistor (R<sub>E2</sub> before C<sub>o</sub>) stays fixed at <strong>1 kΩ</strong> per lab confirmation.
+        </p>
+      </section>
+
+      <!-- Component Adjustment Panel (Fixed vs Adjustable) -->
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            3. Circuit Components (Figure 4)
+          </h2>
+          <label class="inline-flex items-center gap-1.5 text-[11px] font-medium cursor-pointer text-cyan-600 dark:text-cyan-400">
+            <input id="unlockFixedChk" type="checkbox" class="rounded" />
+            Unlock Fixed
+          </label>
+        </div>
+
+        <!-- 2SC1815 Transistor Model Selector -->
+        <div class="mb-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold">Transistors Q1 &amp; Q2 (2SC1815)</span>
+            <span class="badge-adj text-[9px] font-semibold px-1.5 py-0.5 rounded-full">Adjustable</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="text-[10px] text-slate-500 block mb-0.5">Grade Preset (h<sub>FE</sub>)</label>
+              <select id="bjtGradeSelect" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                <option value="100">2SC1815-O (β ≈ 100)</option>
+                <option value="160">2SC1815-Y (β ≈ 160)</option>
+                <option value="200" selected>2SC1815 Typical (β ≈ 200)</option>
+                <option value="300">2SC1815-GR (β ≈ 300)</option>
+                <option value="450">2SC1815-BL (β ≈ 450)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500 block mb-0.5">β<sub>0</sub> (at I<sub>C</sub>=2mA)</label>
+              <input id="betaInput" type="number" min="20" max="800" step="10" value="200"
+                class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500 block mb-0.5">Early Voltage V<sub>A</sub> (V)</label>
+              <input id="vaInput" type="number" min="20" max="300" step="5" value="100"
+                class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500 block mb-0.5">V<sub>BE</sub> Ref (V)</label>
+              <input id="vbeInput" type="number" min="0.45" max="0.85" step="0.01" value="0.65"
+                class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs" />
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-500 mt-1.5">
+            Model applies I<sub>C</sub>-dependent β roll-off, Ebers-Moll V<sub>BE</sub>(I<sub>C</sub>), and V<sub>CE(sat)</sub> clamping.
+          </p>
+        </div>
+
+        <!-- Component Inputs Grid -->
+        <div id="componentInputsContainer" class="space-y-2 max-h-[320px] overflow-y-auto pr-1">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </section>
+
+      <!-- Save / Restore Configurations -->
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
+          4. Save / Restore Configurations
+        </h2>
+        <div class="flex gap-2 mb-2.5">
+          <input id="presetNameInput" type="text" placeholder="Configuration name..."
+            class="flex-1 px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+          <button id="btnSaveConfig" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-cyan-600 text-white hover:bg-cyan-500 transition">
+            Save
+          </button>
+        </div>
+        <div id="savedConfigsList" class="space-y-1.5 max-h-32 overflow-y-auto">
+          <p class="text-[11px] text-slate-500">No saved snapshots yet.</p>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- RIGHT PANEL: Schematic, Oscilloscope, Metrics & Table 4 (8 cols on xl) -->
+    <div class="xl:col-span-8 space-y-4">
+      
+      <!-- Dynamic Warnings / Diagnostic Banner -->
+      <div id="warningsBanner" class="hidden rounded-2xl border p-3 text-xs flex flex-col gap-1.5">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Interactive SVG Circuit Diagram (Figure 4) -->
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Figure 4 — Interactive Schematic &amp; Live DC Node Voltages
+            </h2>
+          </div>
+          <div class="flex items-center gap-3 text-[11px]">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-cyan-500"></span> DC Voltage</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Active Signal</span>
+            <span id="stageStatusPill" class="px-2 py-0.5 rounded-full font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+              With Emitter Follower
+            </span>
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2">
+          <svg id="circuitSvg" viewBox="0 0 920 340" class="w-full min-w-[680px] h-auto select-none">
+            <!-- Rendered dynamically by JS -->
+          </svg>
+        </div>
+      </section>
+
+      <!-- Dual-Channel Oscilloscope -->
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Dual-Channel Oscilloscope (Time Domain)
+            </h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono">
+            <span class="text-cyan-500 font-semibold">● CH1: V<sub>i</sub> (<span id="scopeViText">0.0 mVpp</span>)</span>
+            <span class="text-amber-400 font-semibold">● CH2: V<sub>out</sub> (<span id="scopeVoutText">0.0 mVpp</span>)</span>
+            <span class="text-slate-500 dark:text-slate-400">Phase: <strong id="scopePhaseText" class="text-slate-800 dark:text-slate-200">180.0°</strong></span>
+            <span id="scopeDistortionBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40">
+              CLIPPING / DISTORTION
+            </span>
+          </div>
+        </div>
+
+        <div class="relative rounded-xl overflow-hidden border border-slate-800 scope-bg">
+          <canvas id="scopeCanvas" class="w-full h-[270px] block"></canvas>
+          <div class="absolute bottom-2 right-3 text-[10px] font-mono text-slate-400 bg-slate-950/70 px-2 py-0.5 rounded">
+            <span id="scopeScaleInfo">Timebase: 0.2 ms/div</span>
+          </div>
+        </div>
+
+        <!-- Heavy-load 10 Ohm Diagnostic Callout -->
+        <div id="heavyLoadCallout" class="hidden mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-900 dark:text-rose-200">
+          <div class="font-bold flex items-center gap-1.5 mb-1">
+            ⚠️ Heavy-Load Test Diagnostic (R<sub>L</sub> = <span id="diagRlVal">10 Ω</span>)
+          </div>
+          <p class="leading-relaxed text-[11px] opacity-90">
+            Driving a very low load impedance (e.g., 10 Ω) causes severe <strong>output voltage reduction</strong> and <strong>asymmetric negative half-cycle clipping</strong>.
+            Because Q2 is a single-ended Class-A emitter follower, it can actively <em>source</em> current from +V<sub>CC</sub> during the positive half-cycle,
+            but on the negative half-cycle Q2 turns off (cutoff) and can only <em>pull down</em> current through its fixed 1 kΩ emitter resistor (R<sub>E2</sub>).
+            Through the coupling capacitor C<sub>o</sub>, this severely limits the maximum negative voltage swing across R<sub>L</sub>, causing flat-topped negative distortion.
+          </p>
+        </div>
+      </section>
+
+      <!-- Live Measurements & Q-Point Cards -->
+      <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
+          <div class="text-[10px] text-slate-500 uppercase font-semibold">I<sub>C1</sub> / V<sub>CE1</sub></div>
+          <div class="text-sm font-mono font-bold mt-0.5" id="metricQ1">--</div>
+          <div class="text-[10px] text-slate-400" id="metricBeta1">β1: --</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
+          <div class="text-[10px] text-slate-500 uppercase font-semibold">I<sub>C2</sub> / V<sub>CE2</sub></div>
+          <div class="text-sm font-mono font-bold mt-0.5" id="metricQ2">--</div>
+          <div class="text-[10px] text-slate-400" id="metricBeta2">β2: --</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
+          <div class="text-[10px] text-slate-500 uppercase font-semibold">V<sub>i</sub> (mV<sub>pp</sub>)</div>
+          <div class="text-sm font-mono font-bold text-cyan-600 dark:text-cyan-400 mt-0.5" id="metricVi">--</div>
+          <div class="text-[10px] text-slate-400" id="metricVs">Vs: --</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
+          <div class="text-[10px] text-slate-500 uppercase font-semibold">V<sub>out</sub> (mV<sub>pp</sub>)</div>
+          <div class="text-sm font-mono font-bold text-amber-600 dark:text-amber-400 mt-0.5" id="metricVout">--</div>
+          <div class="text-[10px] text-slate-400" id="metricTHD">THD: --</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
+          <div class="text-[10px] text-slate-500 uppercase font-semibold">Voltage Gain A<sub>v</sub></div>
+          <div class="text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-0.5" id="metricAv">--</div>
+          <div class="text-[10px] text-slate-400" id="metricPout">P<sub>out</sub>: --</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
+          <div class="text-[10px] text-slate-500 uppercase font-semibold">Z<sub>in</sub> / Z<sub>out</sub></div>
+          <div class="text-sm font-mono font-bold mt-0.5" id="metricZin">--</div>
+          <div class="text-[10px] text-slate-400" id="metricZout">Zout: --</div>
+        </div>
+      </section>
+
+      <!-- Table 4: Automatic Laboratory Results Table -->
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold">
+              Table 4: Voltage gains for various load resistances
+            </h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              Power calculated as P = V<sub>out</sub><sup>2</sup> / (8 &times; R<sub>L</sub>) in V &amp; Ω, converted to μW. Enter last week's lab results manually in the last column.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <input id="manualTableModeChk" type="checkbox" class="rounded" />
+              Enter Manual Lab Values
+            </label>
+            <button id="btnExportCsv" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 transition shadow-sm">
+              ⬇ Export CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                <th class="px-3 py-2.5 font-semibold">R<sub>L</sub> (Ω)</th>
+                <th class="px-3 py-2.5 font-semibold">V<sub>s</sub> (mV<sub>pp</sub>)</th>
+                <th class="px-3 py-2.5 font-semibold">V<sub>i</sub> (mV<sub>pp</sub>)</th>
+                <th class="px-3 py-2.5 font-semibold">V<sub>out</sub> (mV<sub>pp</sub>)</th>
+                <th class="px-3 py-2.5 font-semibold">P (μW)</th>
+                <th class="px-3 py-2.5 font-semibold">A<sub>v</sub> measured</th>
+                <th class="px-3 py-2.5 font-semibold">A<sub>v</sub> without emitter follower</th>
+              </tr>
+            </thead>
+            <tbody id="table4Body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono">
+              <!-- Populated dynamically by JS -->
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500">
+          <span>
+            <span class="inline-block w-2 h-2 rounded-full bg-cyan-500 mr-1"></span> Auto-Simulated
+            <span class="inline-block w-2 h-2 rounded-full bg-amber-500 ml-3 mr-1"></span> Manual / Lab Input
+          </span>
+          <span>Click any row to load that R<sub>L</sub> into the oscilloscope</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    /*************************************************************************
+     * 1. DEFAULT CIRCUIT CONFIGURATION (EXACTLY MATCHING FIGURE 4)
+     *************************************************************************/
+    const FIG4_DEFAULTS = {
+      vcc: 6.0,         // +VCC = 6 V
+      rs1: 22000,       // Input series resistor 22 kΩ
+      rs2: 100,         // Input shunt resistor 100 Ω
+      c1: 10,           // Input coupling capacitor 10 μF
+      r1: 47000,        // CE bias R1 47 kΩ
+      r2: 22000,        // CE bias R2 22 kΩ
+      rc: 2200,         // CE collector resistor 2.2 kΩ
+      re: 1000,         // CE emitter resistor 1 kΩ
+      ce: 470,          // CE bypass capacitor 470 μF
+      re2: 1000,        // Q2 emitter resistor (fixed RL1 before Co) 1 kΩ
+      co: 470,          // Output coupling capacitor 470 μF
+      rl: 1000,         // External load resistor RL (after Co)
+      freq: 1000,       // Assumed 1 kHz default (not specified in lab instructions)
+      beta0: 200,       // Typical 2SC1815 β
+      va: 100,          // Early voltage (V)
+      vbeRef: 0.65,     // Base-emitter voltage ref at ~2mA (V)
+      studentId: '',    // Empty by default per user instruction
+      vsOverride: false,
+      vsManual: 0.90,
+      withEF: true      // Compare with/without emitter follower
+    };
+
+    let state = { ...FIG4_DEFAULTS };
+    let isPaused = false;
+    let animPhase = 0;
+    let lastSim = null;
+
+    // Storage for manual Table 4 inputs ("Av without emitter follower" & optional manual lab overrides)
+    const table4RowsDef = [
+      { rl: 100, label: '100', isHeavy: false },
+      { rl: 1000, label: '1,000', isHeavy: false },
+      { rl: 10000, label: '10,000', isHeavy: false },
+      { rl: 10, label: '10 (Heavy Load)', isHeavy: true }
+    ];
+    let manualAvNoEF = { 100: '', 1000: '', 10000: '', 10: '' };
+    let manualLabData = {
+      100: { vs: '', vi: '', vout: '', p: '', av: '' },
+      1000: { vs: '', vi: '', vout: '', p: '', av: '' },
+      10000: { vs: '', vi: '', vout: '', p: '', av: '' },
+      10: { vs: '', vi: '', vout: '', p: '', av: '' }
+    };
+
+    // Component UI definitions (clearly distinguishing Figure 4 fixed vs adjustable)
+    const COMP_META = [
+      { key: 'vcc', name: 'DC Supply (+VCC)', unit: 'V', step: 0.1, min: 1, max: 24, fixed: true },
+      { key: 'rs1', name: 'R_s1 (Input Series)', unit: 'Ω', step: 100, min: 100, max: 100000, fixed: true },
+      { key: 'rs2', name: 'R_s2 (Input Shunt)', unit: 'Ω', step: 10, min: 10, max: 10000, fixed: true },
+      { key: 'c1', name: 'C1 (Input Coupling)', unit: 'μF', step: 1, min: 0.1, max: 1000, fixed: true },
+      { key: 'r1', name: 'R1 (Bias Top)', unit: 'Ω', step: 100, min: 1000, max: 500000, fixed: true },
+      { key: 'r2', name: 'R2 (Bias Bottom)', unit: 'Ω', step: 100, min: 1000, max: 500000, fixed: true },
+      { key: 'rc', name: 'RC (Q1 Collector)', unit: 'Ω', step: 50, min: 100, max: 50000, fixed: true },
+      { key: 're', name: 'RE (Q1 Emitter)', unit: 'Ω', step: 50, min: 50, max: 20000, fixed: true },
+      { key: 'ce', name: 'CE (Q1 Bypass)', unit: 'μF', step: 10, min: 0.1, max: 2200, fixed: true },
+      { key: 're2', name: 'RE2 (Q2 Emitter, fixed)', unit: 'Ω', step: 50, min: 50, max: 20000, fixed: true },
+      { key: 'co', name: 'Co (Output Coupling)', unit: 'μF', step: 10, min: 0.1, max: 2200, fixed: true }
+    ];
+
+    /*************************************************************************
+     * 2. REALISTIC PHYSICS-BASED 2SC1815 SIMULATION ENGINE
+     *************************************************************************/
+    const VT = 0.02585; // Thermal voltage at 25°C (V)
+
+    // Current-dependent β (hFE) roll-off model for 2SC1815
+    function getEffectiveBeta(ic, beta0) {
+      const iAbs = Math.max(Math.abs(ic), 1e-6); // Amps
+      const iPeak = 0.002; // 2 mA typical peak beta reference
+      const ratio = iAbs / iPeak;
+      // Smooth bell-shaped roll-off at very low (<0.05mA) and high (>20mA) currents
+      const lowRoll = 1 / (1 + Math.pow(0.00003 / iAbs, 0.7));
+      const highRoll = 1 / (1 + Math.pow(iAbs / 0.04, 0.9));
+      const beta = beta0 * lowRoll * highRoll * (1 - 0.03 * Math.min(4, Math.abs(Math.log10(ratio))));
+      return Math.max(15, Math.min(beta0 * 1.1, beta));
+    }
+
+    // Ebers-Moll / Shockley VBE model
+    function getVBE(ic, vbeRef) {
+      const iSafe = Math.max(ic, 1e-7);
+      const vbe = vbeRef + VT * Math.log(iSafe / 0.002);
+      return Math.max(0.45, Math.min(0.92, vbe));
+    }
+
+    // Compute Vs (Vpp) from student ID or manual override
+    function getActiveVsVpp() {
+      if (state.vsOverride) return Math.max(0.01, parseFloat(state.vsManual) || 0.90);
+      const idStr = String(state.studentId).trim();
+      if (idStr !== '' && !isNaN(Number(idStr))) {
+        const idNum = Math.max(0, Math.min(99, Math.floor(Number(idStr))));
+        return 0.90 + idNum / 100.0;
+      }
+      return 0.90; // default preview when ID field is empty
+    }
+
+    // Full DC Q-point + AC Small-Signal + Time-Domain Nonlinear Solver
+    function simulateCircuit(cfg, rlOverride = null) {
+      const rl = rlOverride !== null ? rlOverride : cfg.rl;
+      const vcc = cfg.vcc;
+      const omega = 2 * Math.PI * cfg.freq;
+      const vsVpp = getActiveVsVpp();
+      const vsPeak = vsVpp / 2;
+
+      // ---- 1. Solve DC Operating Point (Iterative Nodal Analysis) ----
+      const rth1 = (cfg.r1 * cfg.r2) / (cfg.r1 + cfg.r2);
+      const vth1 = vcc * (cfg.r2 / (cfg.r1 + cfg.r2));
+
+      let ic1 = 0.0015, beta1 = cfg.beta0, vbe1 = cfg.vbeRef;
+      let ic2 = 0.0020, beta2 = cfg.beta0, vbe2 = cfg.vbeRef;
+      let vb1 = vth1, ve1 = 0, vc1 = vcc, ve2 = 0;
+
+      for (let iter = 0; iter < 40; iter++) {
+        beta1 = getEffectiveBeta(ic1, cfg.beta0);
+        vbe1 = getVBE(ic1, cfg.vbeRef);
+        const ib1 = (vth1 - vbe1) / (rth1 + (beta1 + 1) * cfg.re);
+        const ic1Raw = Math.max(0, beta1 * ib1);
+        ic1 = 0.5 * ic1 + 0.5 * ic1Raw;
+
+        const ie1 = ic1 * (beta1 + 1) / beta1;
+        ve1 = ie1 * cfg.re;
+        vb1 = vth1 - ib1 * rth1;
+
+        if (cfg.withEF) {
+          beta2 = getEffectiveBeta(ic2, cfg.beta0);
+          vbe2 = getVBE(ic2, cfg.vbeRef);
+          // Direct coupling: KCL at VC1 node -> (VCC - VC1)/RC = IC1 + IB2
+          // And VC1 - VBE2 = VE2 = (beta2 + 1) * IB2 * RE2
+          const ib2 = (vcc - ic1 * cfg.rc - vbe2) / (cfg.rc + (beta2 + 1) * cfg.re2);
+          const ib2Clamped = Math.max(0, ib2);
+          const ic2Raw = beta2 * ib2Clamped;
+          ic2 = 0.5 * ic2 + 0.5 * ic2Raw;
+          ve2 = (beta2 + 1) * ib2Clamped * cfg.re2;
+          vc1 = vcc - (ic1 + ib2Clamped) * cfg.rc;
+        } else {
+          ic2 = 0;
+          ve2 = 0;
+          vc1 = vcc - ic1 * cfg.rc;
+        }
+
+        // Clamp saturation for DC
+        const vc1Min = ve1 + 0.15;
+        if (vc1 < vc1Min) {
+          vc1 = vc1Min;
+          ic1 = Math.max(0, (vcc - vc1) / cfg.rc);
+        }
+        const ve2Max = vcc - 0.15;
+        if (ve2 > ve2Max) ve2 = ve2Max;
+      }
+
+      const vce1 = Math.max(0, vc1 - ve1);
+      const vce2 = cfg.withEF ? Math.max(0, vcc - ve2) : 0;
+
+      // ---- 2. Small-Signal AC Parameters & Frequency Response ----
+      const gm1 = Math.max(ic1 / VT, 1e-6);
+      const rpi1 = beta1 / gm1;
+      const rePrime1 = VT / Math.max(ic1, 1e-6);
+      const ro1 = cfg.va / Math.max(ic1, 1e-6);
+
+      const xc1 = 1 / (omega * cfg.c1 * 1e-6);
+      const xce = 1 / (omega * cfg.ce * 1e-6);
+      const xco = 1 / (omega * cfg.co * 1e-6);
+
+      // Parallel impedance of RE and CE at frequency f
+      const ze1Mag = (cfg.re * xce) / Math.sqrt(cfg.re * cfg.re + xce * xce);
+      const ze1Phase = -Math.atan2(cfg.re, xce);
+
+      // Stage 2 (Emitter Follower) impedances
+      let gm2 = 0, rpi2 = 1e9, zin2 = 1e9, zoutEF = 0, re2Eff = cfg.re2;
+      let loadAfterCoMag = Math.sqrt(rl * rl + xco * xco);
+      if (cfg.withEF) {
+        gm2 = Math.max(ic2 / VT, 1e-6);
+        rpi2 = beta2 / gm2;
+        const rePrime2 = VT / Math.max(ic2, 1e-6);
+        // AC load at Q2 emitter = RE2 || (RL + Xco)
+        re2Eff = (cfg.re2 * loadAfterCoMag) / (cfg.re2 + loadAfterCoMag);
+        zin2 = rpi2 + (beta2 + 1) * re2Eff;
+        const rth2 = (cfg.rc * ro1) / (cfg.rc + ro1);
+        zoutEF = rePrime2 + rth2 / (beta2 + 1);
+      }
+
+      // Stage 1 input impedance
+      const zin1 = 1 / (1 / cfg.r1 + 1 / cfg.r2 + 1 / (rpi1 + (beta1 + 1) * ze1Mag));
+      const zinAtVin = Math.sqrt(Math.pow(zin1, 2) + Math.pow(xc1, 2));
+      const rShuntEff = (cfg.rs2 * zinAtVin) / (cfg.rs2 + zinAtVin);
+
+      // Input attenuator transfer (Vs -> Vin)
+      const attenRatio = rShuntEff / (cfg.rs1 + rShuntEff);
+      const viPeak = vsPeak * attenRatio;
+      const viVpp = viPeak * 2;
+
+      // High-pass coupling attenuation for C1
+      const c1Gain = zin1 / Math.sqrt(zin1 * zin1 + xc1 * xc1);
+      const c1Phase = Math.atan2(xc1, zin1); // leading phase shift
+
+      // Stage 1 AC Collector Load
+      const rcLoad = cfg.withEF
+        ? 1 / (1 / cfg.rc + 1 / ro1 + 1 / zin2)
+        : 1 / (1 / cfg.rc + 1 / ro1 + 1 / loadAfterCoMag);
+
+      // Stage 1 Voltage Gain (CE, inverting)
+      const av1Mag = (rcLoad / (rePrime1 + ze1Mag)) * c1Gain;
+
+      // Stage 2 Voltage Gain (EF, non-inverting) & Co coupling
+      let av2Mag = 1.0;
+      let coGain = rl / Math.sqrt(rl * rl + xco * xco);
+      let coPhase = Math.atan2(xco, rl);
+      if (cfg.withEF) {
+        const rePrime2 = VT / Math.max(ic2, 1e-6);
+        av2Mag = re2Eff / (rePrime2 + re2Eff);
+      }
+
+      const avLinear = av1Mag * av2Mag * coGain;
+      const netPhaseDeg = 180 + (c1Phase + coPhase + ze1Phase * 0.15) * (180 / Math.PI);
+
+      // ---- 3. Time-Domain Nonlinear Waveform Solver (2 full cycles, 240 pts) ----
+      const N = 240;
+      const numCycles = 2;
+      const tArr = [];
+      const viArr = [];
+      const voutArr = [];
+
+      // Clipping limits for Q1 and Q2
+      const q1PosHeadroom = Math.max(0.05, vcc - vc1);
+      const q1NegHeadroom = Math.max(0.05, vc1 - (ve1 + 0.15));
+
+      // Crucial physics for Emitter Follower driving heavy load (e.g. RL = 10 Ω):
+      // Negative swing at the emitter of Q2 is limited by the fixed RE2 pulling down against RL!
+      // Maximum negative current Q2's emitter can sink through Co into RL is ~ I_C2 (quiescent current).
+      const q2MaxPosSwing = Math.max(0.05, vcc - ve2 - 0.15);
+      const q2MaxNegSwingFromRE2 = cfg.withEF ? (ic2 * rl) : (ic1 * rl);
+      const q2MaxNegSwingDC = Math.max(0.05, ve2);
+      const q2NegLimit = cfg.withEF
+        ? Math.min(q2MaxNegSwingDC, Math.max(q2MaxNegSwingFromRE2, 0.002))
+        : Math.min(q1NegHeadroom, Math.max(ic1 * rl * 2.5, 0.01));
+
+      let voutMax = -1e9, voutMin = 1e9;
+      let clippedPos = false, clippedNeg = false;
+      const phaseRad = (netPhaseDeg * Math.PI) / 180;
+
+      // Also track fundamental vs harmonic for rough THD estimate
+      let sumSin = 0, sumCos = 0, sumSq = 0;
+
+      for (let i = 0; i < N; i++) {
+        const angle = (i / N) * numCycles * 2 * Math.PI;
+        tArr.push(angle);
+        const viSample = viPeak * Math.sin(angle);
+        viArr.push(viSample);
+
+        // Linear CE output swing (at Q1 collector)
+        let v1Swing = -av1Mag * viPeak * Math.sin(angle + c1Phase);
+
+        // Apply Q1 cutoff (positive) & saturation (negative) soft/hard clipping
+        if (v1Swing > q1PosHeadroom) {
+          v1Swing = q1PosHeadroom + 0.02 * Math.tanh((v1Swing - q1PosHeadroom) * 5);
+          clippedPos = true;
+        }
+        if (v1Swing < -q1NegHeadroom) {
+          v1Swing = -q1NegHeadroom - 0.02 * Math.tanh((-v1Swing - q1NegHeadroom) * 5);
+          clippedNeg = true;
+        }
+
+        // Apply Stage 2 Emitter Follower & Coupling Capacitor to external RL
+        let voSample;
+        if (cfg.withEF) {
+          voSample = v1Swing * av2Mag * coGain;
+          // Positive swing clamping (near VCC)
+          if (voSample > q2MaxPosSwing) {
+            voSample = q2MaxPosSwing + 0.01 * Math.tanh((voSample - q2MaxPosSwing) * 10);
+            clippedPos = true;
+          }
+          // Asymmetric negative half-cycle clipping (Class-A EF limitation driving heavy RL)
+          if (voSample < -q2NegLimit) {
+            const excess = -voSample - q2NegLimit;
+            voSample = -q2NegLimit - 0.004 * Math.tanh(excess * 15);
+            clippedNeg = true;
+          }
+        } else {
+          // Without EF: Q1 directly drives RL through Co -> massive attenuation on low RL
+          voSample = v1Swing * coGain;
+          if (voSample < -q2NegLimit) {
+            voSample = -q2NegLimit;
+            clippedNeg = true;
+          }
+        }
+
+        voutArr.push(voSample);
+        if (voSample > voutMax) voutMax = voSample;
+        if (voSample < voutMin) voutMin = voSample;
+
+        sumSq += voSample * voSample;
+        sumSin += voSample * Math.sin(angle + phaseRad);
+        sumCos += voSample * Math.cos(angle + phaseRad);
+      }
+
+      const voutVpp = Math.max(0, voutMax - voutMin);
+      const avMeasured = viVpp > 0 ? voutVpp / viVpp : 0;
+
+      // Output Power formula from lab: P = Vout^2 / (8 * RL) converted to μW
+      const powerW = (voutVpp * voutVpp) / (8 * rl);
+      const powerUW = powerW * 1e6;
+
+      // Rough THD % estimate
+      const rmsTotal = Math.sqrt(sumSq / N);
+      const fundPeak = (2 / N) * Math.sqrt(sumSin * sumSin + sumCos * sumCos);
+      const rmsFund = fundPeak / Math.SQRT2;
+      const thdPct = rmsTotal > 1e-6 && rmsTotal > rmsFund
+        ? Math.min(99, (Math.sqrt(Math.max(0, rmsTotal * rmsTotal - rmsFund * rmsFund)) / Math.max(rmsFund, 1e-6)) * 100)
+        : 0;
+
+      // Output impedance estimate
+      const zout = cfg.withEF ? zoutEF : (cfg.rc * ro1) / (cfg.rc + ro1);
+
+      // Warnings
+      const warnings = [];
+      if (vce1 < 0.3) warnings.push('Q1 is near or in saturation (VCE1 < 0.3 V). Reduce R1/increase R2 or adjust VCC.');
+      if (ic1 < 0.00005) warnings.push('Q1 is near cutoff (IC1 < 0.05 mA). Check biasing resistors R1 and R2.');
+      if (cfg.withEF && vce2 < 0.3) warnings.push('Q2 is near saturation (VCE2 < 0.3 V).');
+      if (rl <= 20) warnings.push(`Heavy load detected (RL = ${rl} Ω): single-ended emitter follower cannot sink large negative peaks through RE2 = ${(cfg.re2 / 1000).toFixed(1)} kΩ.`);
+      if (clippedPos || clippedNeg) warnings.push(`Waveform clipping detected (${clippedPos ? 'positive' : ''}${clippedPos && clippedNeg ? ' & ' : ''}${clippedNeg ? 'negative' : ''} half-cycle).`);
+      if (ic2 * vce2 > 0.4) warnings.push('Q2 power dissipation exceeds 400 mW rating of 2SC1815!');
+      if (ic1 * vce1 > 0.4) warnings.push('Q1 power dissipation exceeds 400 mW rating of 2SC1815!');
+
+      return {
+        rl, vsVpp, viVpp, voutVpp, avMeasured, avLinear, powerUW, thdPct,
+        netPhaseDeg, clippedPos, clippedNeg, warnings,
+        dc: { vb1, ve1, vc1, ve2, ic1, ic2, vce1, vce2, beta1, beta2 },
+        ac: { zin1, zout, av1Mag, av2Mag, coGain },
+        wave: { tArr, viArr, voutArr, numCycles }
+      };
+    }
+
+    /*************************************************************************
+     * 3. RENDER INTERACTIVE SVG CIRCUIT DIAGRAM (FIGURE 4)
+     *************************************************************************/
+    function formatRes(ohms) {
+      if (ohms >= 1000) return (ohms % 1000 === 0 ? ohms / 1000 : (ohms / 1000).toFixed(1)) + ' kΩ';
+      return ohms + ' Ω';
+    }
+
+    function renderCircuitSvg(sim) {
+      const svg = document.getElementById('circuitSvg');
+      const isDark = document.documentElement.classList.contains('dark');
+      const wire = isDark ? '#cbd5e1' : '#334155';
+      const label = isDark ? '#e2e8f0' : '#0f172a';
+      const muted = isDark ? '#94a3b8' : '#64748b';
+      const vColor = '#06b6d4';
+      const sigColor = '#f59e0b';
+      const warnColor = '#f43f5e';
+      const rlStroke = sim.rl <= 20 ? warnColor : (state.withEF ? sigColor : '#38bdf8');
+
+      const efOpacity = state.withEF ? '1' : '0.28';
+
+      svg.innerHTML = `
+        <defs>
+          <marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="${sigColor}" />
+          </marker>
+        </defs>
+
+        <!-- +VCC Rail -->
+        <circle cx="520" cy="24" r="5" fill="none" stroke="${vColor}" stroke-width="2"/>
+        <text x="532" y="28" fill="${vColor}" font-size="12" font-weight="700">+VCC = ${state.vcc.toFixed(1)} V</text>
+        <line x1="520" y1="29" x2="520" y2="52" stroke="${wire}" stroke-width="2"/>
+        <line x1="360" y1="52" x2="660" y2="52" stroke="${wire}" stroke-width="2"/>
+        <circle cx="520" cy="52" r="3" fill="${wire}"/>
+        <circle cx="360" cy="52" r="3" fill="${wire}"/>
+
+        <!-- Input AC Source vs -->
+        <circle cx="70" cy="220" r="22" fill="none" stroke="${sigColor}" stroke-width="2"/>
+        <path d="M56 220 Q63 205 70 220 T84 220" fill="none" stroke="${sigColor}" stroke-width="2"/>
+        <text x="70" y="260" text-anchor="middle" fill="${label}" font-size="11" font-weight="600">Vs = ${(sim.vsVpp).toFixed(2)} Vpp</text>
+        <text x="70" y="274" text-anchor="middle" fill="${muted}" font-size="9">${state.freq >= 1000 ? (state.freq/1000).toFixed(1)+' kHz' : state.freq+' Hz'}</text>
+        <line x1="70" y1="242" x2="70" y2="295" stroke="${wire}" stroke-width="2"/>
+        <!-- Ground Vs -->
+        <line x1="58" y1="295" x2="82" y2="295" stroke="${wire}" stroke-width="2"/>
+        <line x1="62" y1="301" x2="78" y2="301" stroke="${wire}" stroke-width="1.5"/>
+        <line x1="66" y1="307" x2="74" y2="307" stroke="${wire}" stroke-width="1.2"/>
+
+        <!-- Rs1 (22 kΩ) -->
+        <line x1="70" y1="198" x2="70" y2="175" stroke="${wire}" stroke-width="2"/>
+        <line x1="70" y1="175" x2="115" y2="175" stroke="${wire}" stroke-width="2"/>
+        <rect x="115" y="165" width="52" height="20" rx="3" fill="${isDark ? '#0f172a' : '#fff'}" stroke="${wire}" stroke-width="2"/>
+        <text x="141" y="158" text-anchor="middle" fill="${label}" font-size="10" font-weight="600">${formatRes(state.rs1)}</text>
+        <line x1="167" y1="175" x2="215" y2="175" stroke="${wire}" stroke-width="2"/>
+
+        <!-- Vin Node + Rs2 (100 Ω) -->
+        <circle cx="215" cy="175" r="3.5" fill="${sigColor}"/>
+        <text x="215" y="158" text-anchor="middle" fill="${sigColor}" font-size="11" font-weight="700">Vin</text>
+        <text x="215" y="145" text-anchor="middle" fill="${muted}" font-size="9">${(sim.viVpp*1000).toFixed(1)} mVpp</text>
+        <line x1="215" y1="175" x2="215" y2="210" stroke="${wire}" stroke-width="2"/>
+        <rect x="205" y="210" width="20" height="46" rx="3" fill="${isDark ? '#0f172a' : '#fff'}" stroke="${wire}" stroke-width="2"/>
+        <text x="197" y="236" text-anchor="end" fill="${label}" font-size="10" font-weight="600">${formatRes(state.rs2)}</text>
+        <line x1="215" y1="256" x2="215" y2="295" stroke="${wire}" stroke-width="2"/>
+        <line x1="203" y1="295" x2="227" y2="295" stroke="${wire}" stroke-width="2"/>
+        <line x1="207" y1="301" x2="223" y2="301" stroke="${wire}" stroke-width="1.5"/>
+        <line x1="211" y1="307" x2="219" y2="307" stroke="${wire}" stroke-width="1.2"/>
+
+        <!-- C1 Coupling (10 μF, - to Vin, + to Q1 base) -->
+        <line x1="215" y1="175" x2="275" y2="175" stroke="${wire}" stroke-width="2"/>
+        <line x1="275" y1="160" x2="275" y2="190" stroke="${wire}" stroke-width="3"/>
+        <path d="M288 160 Q282 175 288 190" fill="none" stroke="${wire}" stroke-width="2.5"/>
+        <text x="266" y="168" fill="${muted}" font-size="11" font-weight="700">-</text>
+        <text x="292" y="168" fill="${vColor}" font-size="11" font-weight="700">+</text>
+        <text x="281" y="148" text-anchor="middle" fill="${label}" font-size="10" font-weight="600">C1 ${state.c1}μF</text>
+        <line x1="285" y1="175" x2="360" y2="175" stroke="${wire}" stroke-width="2"/>
+
+        <!-- R1 (47 kΩ) -->
+        <line x1="360" y1="52" x2="360" y2="85" stroke="${wire}" stroke-width="2"/>
+        <rect x="350" y="85" width="20" height="48" rx="3" fill="${isDark ? '#0f172a' : '#fff'}" stroke="${wire}" stroke-width="2"/>
+        <text x="342" y="112" text-anchor="end" fill="${label}" font-size="10" font-weight="600">R1 ${formatRes(state.r1)}</text>
+        <line x1="360" y1="133" x2="360" y2="175" stroke="${wire}" stroke-width="2"/>
+
+        <!-- R2 (22 kΩ) -->
+        <circle cx="360" cy="175" r="3.5" fill="${vColor}"/>
+        <text x="345" y="191" text-anchor="end" fill="${vColor}" font-size="9" font-weight="700">VB1=${sim.dc.vb1.toFixed(2)}V</text>
+        <line x1="360" y1="175" x2="360" y2="210" stroke="${wire}" stroke-width="2"/>
+        <rect x="350" y="210" width="20" height="46" rx="3" fill="${isDark ? '#0f172a' : '#fff'}" stroke="${wire}" stroke-width="2"/>
+        <text x="342" y="236" text-anchor="end" fill="${label}" font-size="10" font-weight="600">R2 ${formatRes(state.r2)}</text>
+        <line x1="360" y1="256" x2="360" y2="295" stroke="${wire}" stroke-width="2"/>
+        <line x1="348" y1="295" x2="372" y2="295" stroke="${wire}" stroke-width="2"/>
+        <line x1="352" y1="301" x2="368" y2="301" stroke="${wire}" stroke-width="1.5"/>
+        <line x1="356" y1="307" x2="364" y2="307" stroke="${wire}" stroke-width="1.2"/>
+
+        <!-- Q1 Base connection & Transistor (2SC1815) -->
+        <line x1="360" y1="175" x2="462" y2="175" stroke="${wire}" stroke-width="2"/>
+        <line x1="462" y1="156" x2="462" y2="194" stroke="${wire}" stroke-width="3.5"/>
+        <!-- Collector -->
+        <line x1="462" y1="166" x2="495" y2="145" stroke="${wire}" stroke-width="2"/>
+        <line x1="495" y1="145" x2="495" y2="128" stroke="${wire}" stroke-width="2"/>
+        <!-- Emitter with arrow -->
+        <line x1="462" y1="184" x2="495" y2="205" stroke="${wire}" stroke-width="2"/>
+        <polygon points="495,205 485,203 489,196" fill="${wire}"/>
+        <circle cx="478" cy="175" r="24" fill="none" stroke="${sim.dc.vce1 < 0.3 ? warnColor : wire}" stroke-width="1.2" stroke-dasharray="3,2"/>
+        <text x="454" y="142" fill="${label}" font-size="10" font-weight="700">Q1 2SC1815</text>
+
+        <!-- RC (2.2 kΩ) -->
+        <line x1="520" y1="52" x2="495" y2="52" stroke="${wire}" stroke-width="2"/>
+        <line x1="495" y1="52" x2="495" y2="72" stroke="${wire}" stroke-width="2"/>
+        <rect x="485" y="72" width="20" height="44" rx="3" fill="${isDark ? '#0f172a' : '#fff'}" stroke="${wire}" stroke-width="2"/>
+        <text x="480" y="96" text-anchor="end" fill="${label}" font-size="10" font-weight="600">RC ${formatRes(state.rc)}</text>
+        <line x1="495" y1="116" x2="495" y2="132" stroke="${wire}" stroke-width="2"/>
+
+        <!-- VC1 Node -->
+        <circle cx="495" cy="132" r="3.5" fill="${vColor}"/>
+        <text x="515" y="122" fill="${vColor}" font-size="9" font-weight="700">VC1=${sim.dc.vc1.toFixed(2)}V</text>
+
+        <!-- Q1 RE (1 kΩ) & CE Bypass (470 μF) -->
+        <line x1="495" y1="205" x2="495" y2="218" stroke="${wire}" stroke-width="2"/>
+        <circle cx="495" cy="218" r="3" fill="${vColor}"/>
+        <text x="488" y="216" text-anchor="end" fill="${vColor}" font-size="9" font-weight="700">VE1=${sim.dc.ve1.toFixed(2)}V</text>
+        <rect x="485" y="226" width="20" height="42" rx="3" fill="${isDark ? '#0f172a' : '#fff'}" stroke="${wire}" stroke-width="2"/>
+        <text x="480" y="250" text-anchor="end" fill="${label}" font-size="10" font-weight="600">RE ${formatRes(state.re)}</text>
+        <line x1="495" y1="268" x2="495" y2="295" stroke="${wire}" stroke-width="2"/>
+        <line x1="483" y1="295" x2="507" y2="295" stroke="${wire}" stroke-width="2"/>
+        <line x1="487" y1="301" x2="503" y2="301" stroke="${wire}" stroke-width="1.5"/>
+        <line x1="491" y1="307" x2="499" y2="307" stroke="${wire}" stroke-width="1.2"/>
+
+        <!-- CE Capacitor -->
+        <line x1="495" y1="218" x2="548" y2="218" stroke="${wire}" stroke-width="2"/>
+        <line x1="548" y1="218" x2="548" y2="244" stroke="${wire}" stroke-width="2"/>
+        <line x1="534" y1="244" x2="562" y2="244" stroke="${wire}" stroke-width="3"/>
+        <path d="M534 256 Q548 250 562 256" fill="none" stroke="${wire}" stroke-width="2.5"/>
+        <text x="564" y="241" fill="${vColor}" font-size="10" font-weight="700">+</text>
+        <text x="564" y="264" fill="${muted}" font-size="10" font-weight="700">-</text>
+        <text x="568" y="253" fill="${label}" font-size="9" font-weight="600">CE ${state.ce}μF</text>
+        <line x1="548" y1="254" x2="548" y2="295" stroke="${wire}" stroke-width="2"/>
+        <line x1="536" y1="295" x2="560" y2="295" stroke="${wire}" stroke-width="2"/>
+        <line x1="540" y1="301" x2="556" y2="301" stroke="${wire}" stroke-width="1.5"/>
+        <line x1="544" y1="307" x2="552" y2="307" stroke="${wire}" stroke-width="1.2"/>
+
+        <!-- STAGE 2: EMITTER FOLLOWER (Direct-Coupled) -->
+        <g opacity="${efOpacity}">
+          <line x1="495" y1="132" x2="626" y2="132" stroke="${wire}" stroke-width="2"/>
+          <line x1="626" y1="114" x2="626" y2="152" stroke="${wire}" stroke-width="3.5"/>
+          <!-- Q2 Collector to +VCC -->
+          <line x1="626" y1="124" x2="660" y2="104" stroke="${wire}" stroke-width="2"/>
+          <line x1="660" y1="104" x2="660" y2="52" stroke="${wire}" stroke-width="2"/>
+          <!-- Q2 Emitter -->
+          <line x1="626" y1="142" x2="660" y2="162" stroke="${wire}" stroke-width="2"/>
+          <polygon points="660,162 650,160 654,153" fill="${wire}"/>
+          <circle cx="642" cy="132" r="24" fill="none" stroke="${sim.dc.vce2 < 0.3 && state.withEF ? warnColor : wire}" stroke-width="1.2" stroke-dasharray="3,2"/>
+          <text x="642" y="96" text-anchor="middle" fill="${label}" font-size="10" font-weight="700">Q2 2SC1815</text>
+
+          <!-- VE2 Node & Fixed RE2 (1 kΩ) -->
+          <line x1="660" y1="162" x2="660" y2="195" stroke="${wire}" stroke-width="2"/>
+          <circle cx="660" cy="195" r="3.5" fill="${vColor}"/>
+          <text x="650" y="191" text-anchor="end" fill="${vColor}" font-size="9" font-weight="700">VE2=${sim.dc.ve2.toFixed(2)}V</text>
+          <rect x="650" y="210" width="20" height="46" rx="3" fill="${isDark ? '#0f172a' : '#fff'}" stroke="${wire}" stroke-width="2"/>
+          <text x="644" y="236" text-anchor="end" fill="${label}" font-size="9.5" font-weight="600">RE2 ${formatRes(state.re2)}</text>
+          <line x1="660" y1="256" x2="660" y2="295" stroke="${wire}" stroke-width="2"/>
+          <line x1="648" y1="295" x2="672" y2="295" stroke="${wire}" stroke-width="2"/>
+          <line x1="652" y1="301" x2="668" y2="301" stroke="${wire}" stroke-width="1.5"/>
+          <line x1="656" y1="307" x2="664" y2="307" stroke="${wire}" stroke-width="1.2"/>
+        </g>
+
+        <!-- Co Coupling Capacitor (470 μF, + to Q2 emitter, - to external RL) -->
+        <line x1="660" y1="195" x2="730" y2="195" stroke="${wire}" stroke-width="2"/>
+        <line x1="730" y1="180" x2="730" y2="210" stroke="${wire}" stroke-width="3"/>
+        <path d="M743 180 Q737 195 743 210" fill="none" stroke="${wire}" stroke-width="2.5"/>
+        <text x="720" y="187" fill="${vColor}" font-size="11" font-weight="700">+</text>
+        <text x="747" y="187" fill="${muted}" font-size="11" font-weight="700">-</text>
+        <text x="736" y="168" text-anchor="middle" fill="${label}" font-size="10" font-weight="600">Co ${state.co}μF</text>
+        <line x1="740" y1="195" x2="815" y2="195" stroke="${wire}" stroke-width="2"/>
+
+        <!-- External Load Resistor RL (variable) -->
+        <circle cx="815" cy="195" r="4" fill="${rlStroke}"/>
+        <text x="828" y="188" fill="${rlStroke}" font-size="11" font-weight="700">Vout</text>
+        <text x="828" y="201" fill="${muted}" font-size="9">${(sim.voutVpp*1000).toFixed(1)} mVpp</text>
+        <rect x="805" y="210" width="20" height="46" rx="3" fill="${sim.rl <= 20 ? 'rgba(244,63,94,0.18)' : (isDark ? '#0f172a' : '#fff')}" stroke="${rlStroke}" stroke-width="2.2"/>
+        <text x="832" y="236" fill="${rlStroke}" font-size="10.5" font-weight="700">RL = ${formatRes(sim.rl)}</text>
+        <line x1="815" y1="256" x2="815" y2="295" stroke="${wire}" stroke-width="2"/>
+        <line x1="803" y1="295" x2="827" y2="295" stroke="${wire}" stroke-width="2"/>
+        <line x1="807" y1="301" x2="823" y2="301" stroke="${wire}" stroke-width="1.5"/>
+        <line x1="811" y1="307" x2="819" y2="307" stroke="${wire}" stroke-width="1.2"/>
+      `;
+    }
+
+    /*************************************************************************
+     * 4. DUAL-CHANNEL OSCILLOSCOPE (HTML5 CANVAS)
+     *************************************************************************/
+    const scopeCanvas = document.getElementById('scopeCanvas');
+    const sctx = scopeCanvas.getContext('2d');
+
+    function resizeScopeCanvas() {
+      const rect = scopeCanvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      scopeCanvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      scopeCanvas.height = Math.max(200, Math.floor(rect.height * dpr));
+      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawScope(sim) {
+      if (!sim) return;
+      const w = scopeCanvas.getBoundingClientRect().width;
+      const h = scopeCanvas.getBoundingClientRect().height;
+      if (w < 10 || h < 10) return;
+
+      // Clear background
+      sctx.fillStyle = '#070d17';
+      sctx.fillRect(0, 0, w, h);
+
+      // Draw Graticule Grid (10 x 8 divisions)
+      const cols = 10, rows = 8;
+      sctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      sctx.lineWidth = 1;
+      for (let i = 1; i < cols; i++) {
+        const x = (i / cols) * w;
+        sctx.beginPath(); sctx.moveTo(x, 0); sctx.lineTo(x, h); sctx.stroke();
+      }
+      for (let j = 1; j < rows; j++) {
+        const y = (j / rows) * h;
+        sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(w, y); sctx.stroke();
+      }
+
+      // Center zero axes
+      sctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      sctx.lineWidth = 1.2;
+      sctx.beginPath(); sctx.moveTo(0, h / 2); sctx.lineTo(w, h / 2); sctx.stroke();
+      sctx.beginPath(); sctx.moveTo(w / 2, 0); sctx.lineTo(w / 2, h); sctx.stroke();
+
+      const { viArr, voutArr, numCycles } = sim.wave;
+      const N = viArr.length;
+
+      // Independent auto-scaling per channel for crisp readability
+      const viPeak = Math.max(1e-5, sim.viVpp / 2);
+      const voPeak = Math.max(1e-5, sim.voutVpp / 2);
+      const viScaleY = (h * 0.32) / viPeak;
+      const voScaleY = (h * 0.38) / Math.max(voPeak, 0.005);
+
+      const phaseShiftPts = Math.floor(animPhase) % N;
+
+      // Draw CH1: Vi (Cyan)
+      sctx.strokeStyle = '#22d3ee';
+      sctx.lineWidth = 2;
+      sctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        const idx = (i + phaseShiftPts) % N;
+        const x = (i / (N - 1)) * w;
+        const y = h / 2 - viArr[idx] * viScaleY;
+        if (i === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+      }
+      sctx.stroke();
+
+      // Draw CH2: Vout (Amber/Yellow, or Rose tint if clipping)
+      sctx.strokeStyle = (sim.clippedPos || sim.clippedNeg) ? '#fb7185' : '#fbbf24';
+      sctx.lineWidth = 2.6;
+      sctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        const idx = (i + phaseShiftPts) % N;
+        const x = (i / (N - 1)) * w;
+        const y = h / 2 - voutArr[idx] * voScaleY;
+        if (i === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+      }
+      sctx.stroke();
+
+      // Update scale readout
+      const periodMs = (1 / state.freq) * 1000;
+      const msPerDiv = (numCycles * periodMs) / cols;
+      document.getElementById('scopeScaleInfo').textContent =
+        `Timebase: ${msPerDiv >= 1 ? msPerDiv.toFixed(2)+' ms/div' : (msPerDiv*1000).toFixed(0)+' μs/div'}  |  CH1: ${(viPeak*2*1000/6).toFixed(1)} mV/div  |  CH2: ${(Math.max(voPeak,0.005)*2/6).toFixed(2)} V/div`;
+    }
+
+    function animateLoop() {
+      if (!isPaused && lastSim) {
+        animPhase = (animPhase + 0.65) % lastSim.wave.viArr.length;
+        drawScope(lastSim);
+      }
+      requestAnimationFrame(animateLoop);
+    }
+
+    /*************************************************************************
+     * 5. TABLE 4 & CSV EXPORT
+     *************************************************************************/
+    function renderTable4() {
+      const tbody = document.getElementById('table4Body');
+      const manualMode = document.getElementById('manualTableModeChk').checked;
+      tbody.innerHTML = '';
+
+      table4RowsDef.forEach(row => {
+        const simRow = simulateCircuit(state, row.rl);
+        const isActive = Number(state.rl) === row.rl;
+        const m = manualLabData[row.rl];
+
+        const vsDisp = manualMode && m.vs !== '' ? m.vs : (simRow.vsVpp * 1000).toFixed(1);
+        const viDisp = manualMode && m.vi !== '' ? m.vi : (simRow.viVpp * 1000).toFixed(2);
+        const voDisp = manualMode && m.vout !== '' ? m.vout : (simRow.voutVpp * 1000).toFixed(1);
+        const pDisp = manualMode && m.p !== '' ? m.p : simRow.powerUW.toFixed(2);
+        const avDisp = manualMode && m.av !== '' ? m.av : simRow.avMeasured.toFixed(2);
+
+        const tr = document.createElement('tr');
+        tr.className = `cursor-pointer transition ${
+          isActive
+            ? 'bg-cyan-500/10 dark:bg-cyan-500/15'
+            : (row.isHeavy ? 'bg-rose-500/5 hover:bg-rose-500/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50')
+        }`;
+
+        tr.addEventListener('click', (e) => {
+          if (e.target.tagName === 'INPUT') return;
+          setRL(row.rl);
+        });
+
+        const cellInput = (field, val) => `
+          <input type="text" data-rl="${row.rl}" data-field="${field}" value="${val}"
+            class="table-manual-input w-20 px-1.5 py-1 rounded border border-amber-500/40 bg-amber-500/10 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-amber-500" />
+        `;
+
+        tr.innerHTML = `
+          <td class="px-3 py-2 font-bold ${row.isHeavy ? 'text-rose-600 dark:text-rose-400' : ''}">${row.label}</td>
+          <td class="px-3 py-2">${manualMode ? cellInput('vs', m.vs || (simRow.vsVpp*1000).toFixed(1)) : `<span class="text-cyan-600 dark:text-cyan-400">${vsDisp}</span>`}</td>
+          <td class="px-3 py-2">${manualMode ? cellInput('vi', m.vi || (simRow.viVpp*1000).toFixed(2)) : `<span class="text-cyan-600 dark:text-cyan-400">${viDisp}</span>`}</td>
+          <td class="px-3 py-2">${manualMode ? cellInput('vout', m.vout || (simRow.voutVpp*1000).toFixed(1)) : `<span class="text-amber-600 dark:text-amber-400">${voDisp}</span>`}</td>
+          <td class="px-3 py-2">${manualMode ? cellInput('p', m.p || simRow.powerUW.toFixed(2)) : pDisp}</td>
+          <td class="px-3 py-2 font-bold">${manualMode ? cellInput('av', m.av || simRow.avMeasured.toFixed(2)) : avDisp}</td>
+          <td class="px-3 py-2">
+            <input type="text" data-rl="${row.rl}" placeholder="User input"
+              value="${manualAvNoEF[row.rl] || ''}"
+              class="av-noef-input w-24 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-cyan-500" />
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Attach listeners for manual inputs
+      tbody.querySelectorAll('.av-noef-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          manualAvNoEF[e.target.dataset.rl] = e.target.value;
+        });
+      });
+      tbody.querySelectorAll('.table-manual-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          manualLabData[e.target.dataset.rl][e.target.dataset.field] = e.target.value;
+        });
+      });
+    }
+
+    function exportTable4Csv() {
+      const headers = ['RL (Ohm)', 'Vs (mVpp)', 'Vi (mVpp)', 'Vout (mVpp)', 'P (uW)', 'Av measured', 'Av without emitter follower', 'Source'];
+      const lines = [headers.join(',')];
+      const manualMode = document.getElementById('manualTableModeChk').checked;
+
+      table4RowsDef.forEach(row => {
+        const s = simulateCircuit(state, row.rl);
+        const m = manualLabData[row.rl];
+        const vs = manualMode && m.vs !== '' ? m.vs : (s.vsVpp * 1000).toFixed(1);
+        const vi = manualMode && m.vi !== '' ? m.vi : (s.viVpp * 1000).toFixed(2);
+        const vo = manualMode && m.vout !== '' ? m.vout : (s.voutVpp * 1000).toFixed(1);
+        const p = manualMode && m.p !== '' ? m.p : s.powerUW.toFixed(2);
+        const av = manualMode && m.av !== '' ? m.av : s.avMeasured.toFixed(2);
+        const avNoEf = manualAvNoEF[row.rl] || '';
+        const src = manualMode ? 'Manual/Lab' : 'Simulated';
+        lines.push([row.rl, vs, vi, vo, p, av, `"${avNoEf}"`, src].join(','));
+      });
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Table4_CE_EmitterFollower_ID${state.studentId || 'demo'}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    /*************************************************************************
+     * 6. UI BINDINGS, COMPONENT LIST & SAVE/RESTORE
+     *************************************************************************/
+    function buildComponentPanel() {
+      const container = document.getElementById('componentInputsContainer');
+      const unlocked = document.getElementById('unlockFixedChk').checked;
+      container.innerHTML = '';
+
+      COMP_META.forEach(c => {
+        const isDisabled = c.fixed && !unlocked;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 text-xs p-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60';
+        row.innerHTML = `
+          <div class="flex flex-col">
+            <span class="font-medium">${c.name}</span>
+            <span class="text-[9px] ${isDisabled ? 'text-slate-400' : 'text-cyan-500'}">
+              ${isDisabled ? 'Figure 4 Default (Fixed)' : 'Unlocked — Adjustable'}
+            </span>
+          </div>
+          <div class="flex items-center gap-1">
+            <input type="number" data-comp="${c.key}" value="${state[c.key]}"
+              step="${c.step}" min="${c.min}" max="${c.max}" ${isDisabled ? 'disabled' : ''}
+              class="comp-num-input w-24 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono text-xs text-right disabled:opacity-60" />
+            <span class="text-[11px] text-slate-500 w-6">${c.unit}</span>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      container.querySelectorAll('.comp-num-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          if (!isNaN(val) && val > 0) {
+            state[e.target.dataset.comp] = val;
+            updateAll();
+          }
+        });
+      });
+    }
+
+    function setRL(val) {
+      state.rl = Math.max(1, val);
+      document.getElementById('rlInput').value = state.rl;
+      document.getElementById('rlSlider').value = Math.min(20000, state.rl);
+      document.querySelectorAll('.rl-preset-btn').forEach(btn => {
+        const bVal = Number(btn.dataset.rl);
+        if (bVal === state.rl) {
+          btn.classList.add('border-cyan-500', 'bg-cyan-500/15', 'text-cyan-700', 'dark:text-cyan-300');
+        } else {
+          btn.classList.remove('border-cyan-500', 'bg-cyan-500/15', 'text-cyan-700', 'dark:text-cyan-300');
+        }
+      });
+      updateAll();
+    }
+
+    function updateAll() {
+      const sim = simulateCircuit(state);
+      lastSim = sim;
+
+      // Update Scope Labels
+      document.getElementById('scopeViText').textContent = `${(sim.viVpp * 1000).toFixed(2)} mVpp`;
+      document.getElementById('scopeVoutText').textContent = `${(sim.voutVpp * 1000).toFixed(1)} mVpp`;
+      document.getElementById('scopePhaseText').textContent = `${sim.netPhaseDeg.toFixed(1)}°`;
+      const distBadge = document.getElementById('scopeDistortionBadge');
+      if (sim.clippedPos || sim.clippedNeg) {
+        distBadge.classList.remove('hidden');
+        distBadge.textContent = sim.rl <= 20 ? 'HEAVY-LOAD CLIPPING' : 'CLIPPING / DISTORTION';
+      } else {
+        distBadge.classList.add('hidden');
+      }
+
+      // Heavy Load Diagnostic Callout
+      const heavyCallout = document.getElementById('heavyLoadCallout');
+      if (sim.rl <= 50) {
+        heavyCallout.classList.remove('hidden');
+        document.getElementById('diagRlVal').textContent = `${sim.rl} Ω`;
+      } else {
+        heavyCallout.classList.add('hidden');
+      }
+
+      // Warnings Banner
+      const warnBanner = document.getElementById('warningsBanner');
+      if (sim.warnings.length > 0) {
+        warnBanner.classList.remove('hidden');
+        warnBanner.className = 'rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs flex flex-col gap-1 text-amber-800 dark:text-amber-200';
+        warnBanner.innerHTML = sim.warnings.map(w => `<div>⚠️ ${w}</div>`).join('');
+      } else {
+        warnBanner.classList.add('hidden');
+      }
+
+      // Metrics Cards
+      document.getElementById('metricQ1').textContent = `${(sim.dc.ic1*1000).toFixed(2)}mA / ${sim.dc.vce1.toFixed(2)}V`;
+      document.getElementById('metricBeta1').textContent = `β1: ${sim.dc.beta1.toFixed(0)} (eff.)`;
+      document.getElementById('metricQ2').textContent = state.withEF ? `${(sim.dc.ic2*1000).toFixed(2)}mA / ${sim.dc.vce2.toFixed(2)}V` : 'OFF (bypassed)';
+      document.getElementById('metricBeta2').textContent = state.withEF ? `β2: ${sim.dc.beta2.toFixed(0)} (eff.)` : 'No EF stage';
+      document.getElementById('metricVi').textContent = `${(sim.viVpp*1000).toFixed(2)} mVpp`;
+      document.getElementById('metricVs').textContent = `Vs: ${sim.vsVpp.toFixed(2)} Vpp`;
+      document.getElementById('metricVout').textContent = `${(sim.voutVpp*1000).toFixed(1)} mVpp`;
+      document.getElementById('metricTHD').textContent = `THD: ~${sim.thdPct.toFixed(1)}%`;
+      document.getElementById('metricAv').textContent = `${sim.avMeasured.toFixed(2)} V/V`;
+      document.getElementById('metricPout').textContent = `Pout: ${sim.powerUW.toFixed(2)} μW`;
+      document.getElementById('metricZin').textContent = `${(sim.ac.zin1/1000).toFixed(2)} kΩ`;
+      document.getElementById('metricZout').textContent = `Zout: ${formatRes(Math.round(sim.ac.zout))}`;
+
+      // Stage Pill
+      const pill = document.getElementById('stageStatusPill');
+      if (state.withEF) {
+        pill.textContent = 'With Emitter Follower';
+        pill.className = 'px-2 py-0.5 rounded-full font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+      } else {
+        pill.textContent = 'Without EF (CE Only)';
+        pill.className = 'px-2 py-0.5 rounded-full font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30';
+      }
+
+      renderCircuitSvg(sim);
+      drawScope(sim);
+      renderTable4();
+    }
+
+    // Save/Restore LocalStorage
+    const LS_KEY = 'ce_ef_lab_configs_v1';
+    function loadSavedConfigs() {
+      const list = document.getElementById('savedConfigsList');
+      const items = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+      if (items.length === 0) {
+        list.innerHTML = '<p class="text-[11px] text-slate-500">No saved snapshots yet.</p>';
+        return;
+      }
+      list.innerHTML = '';
+      items.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 text-xs';
+        div.innerHTML = `
+          <span class="truncate font-medium">${item.name}</span>
+          <div class="flex gap-1 shrink-0">
+            <button data-idx="${idx}" class="btn-load-cfg px-2 py-0.5 rounded bg-cyan-600/20 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-600/30">Load</button>
+            <button data-idx="${idx}" class="btn-del-cfg px-2 py-0.5 rounded bg-rose-500/20 text-rose-500 hover:bg-rose-500/30">✕</button>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+
+      list.querySelectorAll('.btn-load-cfg').forEach(b => b.addEventListener('click', (e) => {
+        const itemsNow = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+        const picked = itemsNow[Number(e.target.dataset.idx)];
+        if (picked) {
+          state = { ...FIG4_DEFAULTS, ...picked.state };
+          syncInputsFromState();
+          updateAll();
+        }
+      }));
+      list.querySelectorAll('.btn-del-cfg').forEach(b => b.addEventListener('click', (e) => {
+        const itemsNow = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+        itemsNow.splice(Number(e.target.dataset.idx), 1);
+        localStorage.setItem(LS_KEY, JSON.stringify(itemsNow));
+        loadSavedConfigs();
+      }));
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('studentIdInput').value = state.studentId;
+      document.getElementById('vsOverrideChk').checked = state.vsOverride;
+      document.getElementById('vsManualInput').disabled = !state.vsOverride;
+      document.getElementById('vsManualInput').value = getActiveVsVpp().toFixed(2);
+      document.getElementById('freqSlider').value = Math.min(50000, state.freq);
+      document.getElementById('freqInput').value = state.freq;
+      document.getElementById('rlInput').value = state.rl;
+      document.getElementById('rlSlider').value = Math.min(20000, state.rl);
+      document.getElementById('betaInput').value = state.beta0;
+      document.getElementById('vaInput').value = state.va;
+      document.getElementById('vbeInput').value = state.vbeRef;
+      buildComponentPanel();
+    }
+
+    /*************************************************************************
+     * 7. EVENT LISTENERS & INITIALIZATION
+     *************************************************************************/
+    function initEvents() {
+      // Student ID
+      document.getElementById('studentIdInput').addEventListener('input', (e) => {
+        state.studentId = e.target.value;
+        const vs = getActiveVsVpp();
+        if (!state.vsOverride) document.getElementById('vsManualInput').value = vs.toFixed(2);
+        document.getElementById('vsStatusNote').textContent = state.studentId !== ''
+          ? `Calculated: 0.90 + (${state.studentId}/100) = ${vs.toFixed(2)} Vpp`
+          : 'Enter ID above (defaulting to 0.90 Vpp preview)';
+        updateAll();
+      });
+
+      document.getElementById('vsOverrideChk').addEventListener('change', (e) => {
+        state.vsOverride = e.target.checked;
+        document.getElementById('vsManualInput').disabled = !state.vsOverride;
+        updateAll();
+      });
+      document.getElementById('vsManualInput').addEventListener('input', (e) => {
+        state.vsManual = parseFloat(e.target.value) || 0.90;
+        updateAll();
+      });
+
+      // Frequency
+      document.getElementById('freqSlider').addEventListener('input', (e) => {
+        state.freq = Number(e.target.value);
+        document.getElementById('freqInput').value = state.freq;
+        updateAll();
+      });
+      document.getElementById('freqInput').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        if (v >= 1) {
+          state.freq = v;
+          document.getElementById('freqSlider').value = Math.min(50000, v);
+          updateAll();
+        }
+      });
+
+      // RL Presets & Slider
+      document.querySelectorAll('.rl-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => setRL(Number(btn.dataset.rl)));
+      });
+      document.getElementById('rlSlider').addEventListener('input', (e) => setRL(Number(e.target.value)));
+      document.getElementById('rlInput').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        if (v >= 1) setRL(v);
+      });
+
+      // Unlock Fixed Components
+      document.getElementById('unlockFixedChk').addEventListener('change', buildComponentPanel);
+
+      // Transistor Controls
+      document.getElementById('bjtGradeSelect').addEventListener('change', (e) => {
+        state.beta0 = Number(e.target.value);
+        document.getElementById('betaInput').value = state.beta0;
+        updateAll();
+      });
+      document.getElementById('betaInput').addEventListener('input', (e) => {
+        state.beta0 = Math.max(20, Number(e.target.value) || 200);
+        updateAll();
+      });
+      document.getElementById('vaInput').addEventListener('input', (e) => {
+        state.va = Math.max(10, Number(e.target.value) || 100);
+        updateAll();
+      });
+      document.getElementById('vbeInput').addEventListener('input', (e) => {
+        state.vbeRef = Math.max(0.4, Math.min(0.9, Number(e.target.value) || 0.65));
+        updateAll();
+      });
+
+      // Comparison Mode Toggle
+      const btnWith = document.getElementById('btnModeWithEF');
+      const btnNo = document.getElementById('btnModeNoEF');
+      btnWith.addEventListener('click', () => {
+        state.withEF = true;
+        btnWith.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-cyan-600 text-white shadow-sm transition';
+        btnNo.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition';
+        updateAll();
+      });
+      btnNo.addEventListener('click', () => {
+        state.withEF = false;
+        btnNo.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white shadow-sm transition';
+        btnWith.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition';
+        updateAll();
+      });
+
+      // Pause / Resume / Reset
+      document.getElementById('btnPauseResume').addEventListener('click', (e) => {
+        isPaused = !isPaused;
+        e.target.textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+      });
+      document.getElementById('btnResetDefaults').addEventListener('click', () => {
+        state = { ...FIG4_DEFAULTS };
+        syncInputsFromState();
+        updateAll();
+      });
+
+      // Theme Toggle
+      document.getElementById('btnThemeToggle').addEventListener('click', (e) => {
+        const html = document.documentElement;
+        html.classList.toggle('dark');
+        e.target.textContent = html.classList.contains('dark') ? '☀️' : '🌙';
+        if (lastSim) renderCircuitSvg(lastSim);
+      });
+
+      // Manual Table Mode & CSV Export
+      document.getElementById('manualTableModeChk').addEventListener('change', renderTable4);
+      document.getElementById('btnExportCsv').addEventListener('click', exportTable4Csv);
+
+      // Save Config
+      document.getElementById('btnSaveConfig').addEventListener('click', () => {
+        const name = document.getElementById('presetNameInput').value.trim() || `Snapshot ${new Date().toLocaleTimeString()}`;
+        const items = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+        items.unshift({ name, state: { ...state } });
+        localStorage.setItem(LS_KEY, JSON.stringify(items.slice(0, 12)));
+        document.getElementById('presetNameInput').value = '';
+        loadSavedConfigs();
+      });
+
+      window.addEventListener('resize', () => {
+        resizeScopeCanvas();
+        if (lastSim) drawScope(lastSim);
+      });
+    }
+
+    window.addEventListener('load', () => {
+      resizeScopeCanvas();
+      initEvents();
+      syncInputsFromState();
+      loadSavedConfigs();
+      updateAll();
+      animateLoop();
+    });
+  </script>
+</body>
+</html>
